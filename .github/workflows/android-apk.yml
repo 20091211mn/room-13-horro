@@ -46,6 +46,20 @@ jobs:
         run: |
           godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --quit
           godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 5
+      - name: Render scene screenshot with Xvfb (no Android emulator)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-utils
+          mkdir -p artifacts
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot-bin/Godot_v4.7.2-stable_linux.x86_64 --path . --rendering-driver opengl3 --windowed --resolution 720x1600 -- --map=10 --shot=artifacts/room13-gameplay.png
+          test -s artifacts/room13-gameplay.png
+      - name: Upload visual test screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Room13-Visual-Test
+          path: artifacts/room13-gameplay.png
+          if-no-files-found: error
+          retention-days: 30
       - name: Export APK
         run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
       - name: Upload Android APK
