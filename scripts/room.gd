@@ -149,6 +149,21 @@ func _build_room() -> void:
 	_box(self,"WindowSill",Vector3(2.45,0.14,0.2),Vector3(0,1.15,-5.7),trim)
 	_box(self,"WindowBar",Vector3(0.1,1.7,0.2),Vector3(0,2,-5.7),trim)
 	_box(self,"Wardrobe",Vector3(1.7,2.8,1.0),Vector3(3.65,1.25,-3.9),trim,true)
+	# Wardrobe door seams and aged brass handles.
+	_box(self,"WardrobeSeam",Vector3(0.025,2.55,0.025),Vector3(3.65,1.25,-3.37),rust)
+	_box(self,"WardrobeHandleL",Vector3(0.045,0.32,0.045),Vector3(3.43,1.25,-3.34),_material(Color(0.48,0.31,0.12),0.3,0.7))
+	_box(self,"WardrobeHandleR",Vector3(0.045,0.32,0.045),Vector3(3.87,1.25,-3.34),_material(Color(0.48,0.31,0.12),0.3,0.7))
+	# Room skirting, ceiling trim and worn floor plank seams.
+	_box(self,"BackSkirting",Vector3(9.5,0.16,0.08),Vector3(0,0.02,-5.82),trim)
+	_box(self,"LeftSkirting",Vector3(0.08,0.16,11.5),Vector3(-4.82,0.02,0),trim)
+	_box(self,"RightSkirting",Vector3(0.08,0.16,11.5),Vector3(4.82,0.02,0),trim)
+	_box(self,"CeilingTrimBack",Vector3(9.5,0.12,0.12),Vector3(0,3.58,-5.82),trim)
+	# A ceiling fixture gives the player a readable light source.
+	_box(self,"CeilingLampBase",Vector3(0.9,0.08,0.55),Vector3(0,3.62,0),rust)
+	_box(self,"CeilingLampGlass",Vector3(0.72,0.035,0.38),Vector3(0,3.56,0),_material(Color(0.72,0.58,0.36),0.25))
+	# Bedside drawer fronts and metal pulls.
+	_box(self,"NightstandDrawer",Vector3(0.78,0.22,0.035),Vector3(-4.0,0.53,-2.03),trim)
+	_box(self,"NightstandPull",Vector3(0.16,0.035,0.035),Vector3(-4.0,0.53,-1.99),_material(Color(0.52,0.37,0.19),0.3,0.7))
 	for i in range(5):
 		_box(self,"FloorBoard_%d" % i,Vector3(0.025,0.01,10.5),Vector3(-4+i*2,0.0,0),_material(Color(0.19,0.14,0.15)))
 
@@ -187,7 +202,7 @@ func _build_lighting() -> void:
 	e.background_color = Color(0.008,0.01,0.018)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.16,0.18,0.24)
-	e.ambient_light_energy = 0.62
+	e.ambient_light_energy = 0.88
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.glow_intensity = 0.35
@@ -199,20 +214,20 @@ func _build_lighting() -> void:
 	var ceiling := OmniLight3D.new()
 	ceiling.position = Vector3(0,3.1,0)
 	ceiling.light_color = Color(0.72,0.64,0.55)
-	ceiling.light_energy = 0.65
-	ceiling.omni_range = 8
+	ceiling.light_energy = 1.05
+	ceiling.omni_range = 10
 	ceiling.shadow_enabled = true
 	add_child(ceiling)
 	var window_light := OmniLight3D.new()
 	window_light.position = Vector3(0,2.1,-5.1)
 	window_light.light_color = Color(0.12,0.28,0.55)
-	window_light.light_energy = 0.8
+	window_light.light_energy = 0.48
 	window_light.omni_range = 5
 	add_child(window_light)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-32, -28, 0)
 	fill.light_color = Color(0.42, 0.48, 0.62)
-	fill.light_energy = 0.28
+	fill.light_energy = 0.42
 	fill.shadow_enabled = true
 	add_child(fill)
 
