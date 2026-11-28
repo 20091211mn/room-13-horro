@@ -63,13 +63,13 @@ func _input(event: InputEvent) -> void:
 				move_vector = Vector2.ZERO
 	elif event is InputEventScreenDrag:
 		if event.index == look_touch:
-			var delta_look := event.position - last_look
+			var delta_look: Vector2 = event.position - last_look
 			player.rotate_y(-delta_look.x * LOOK_SENSITIVITY)
 			camera.rotate_x(-delta_look.y * LOOK_SENSITIVITY)
 			camera.rotation.x = clampf(camera.rotation.x, -1.2, 1.2)
 			last_look = event.position
 		elif event.position.x < get_viewport().get_visible_rect().size.x * 0.48:
-			var v := (event.position - move_origin) / 70.0
+			var v: Vector2 = (event.position - move_origin) / 70.0
 			move_vector = Vector2(clampf(v.x, -1.0, 1.0), clampf(v.y, -1.0, 1.0))
 
 
