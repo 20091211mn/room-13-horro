@@ -14,6 +14,64 @@ var battery := 100.0
 var started := false
 var scare_count := 0
 var interactables: Dictionary = {}
+var touch_points: Dictionary = {}
+var move_origin := Vector2.ZERO
+var move_vector := Vector2.ZERO
+var look_touch := -1
+var last_look := Vector2.ZERO
+const MOVE_SPEED := 3.0
+const LOOK_SENSITIVITY := 0.0035
+
+func _process(delta: float) -> void:
+	if not started or not is_instance_valid(player):
+		return
+	var move := Vector2.ZERO
+	if move_vector.length() > 0.08:
+		move = move_vector
+	else:
+		move = Vector2(
+			float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
+			float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+		)
+	var direction := player.global_transform.basis * Vector3(move.x, 0, move.y)
+	if direction.length() > 0.01:
+		direction = direction.normalized()
+	player.velocity.x = direction.x * MOVE_SPEED
+	player.velocity.z = direction.z * MOVE_SPEED
+	player.velocity.y -= 18.0 * delta
+	player.move_and_slide()
+	if flashlight_on:
+		battery = maxf(0.0, battery - delta * 0.12)
+	if battery_label:
+		battery_label.text = "BATTERY  %d%%" % int(battery)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			touch_points[event.index] = event.position
+			if event.position.x < get_viewport().get_visible_rect().size.x * 0.48:
+				move_origin = event.position
+				move_vector = Vector2.ZERO
+			else:
+				look_touch = event.index
+				last_look = event.position
+		else:
+			touch_points.erase(event.index)
+			if event.index == look_touch:
+				look_touch = -1
+			if touch_points.is_empty():
+				move_vector = Vector2.ZERO
+	elif event is InputEventScreenDrag:
+		if event.index == look_touch:
+			var delta_look := event.position - last_look
+			player.rotate_y(-delta_look.x * LOOK_SENSITIVITY)
+			camera.rotate_x(-delta_look.y * LOOK_SENSITIVITY)
+			camera.rotation.x = clampf(camera.rotation.x, -1.2, 1.2)
+			last_look = event.position
+		elif event.position.x < get_viewport().get_visible_rect().size.x * 0.48:
+			var v := (event.position - move_origin) / 70.0
+			move_vector = Vector2(clampf(v.x, -1.0, 1.0), clampf(v.y, -1.0, 1.0))
+
 
 func _ready() -> void:
 	_build_room()
@@ -82,12 +140,20 @@ func _build_room() -> void:
 		_box(self,"FloorBoard_%d" % i,Vector3(0.025,0.01,10.5),Vector3(-4+i*2,0.0,0),_material(Color(0.19,0.14,0.15)))
 
 func _build_player() -> void:
-	player = Node3D.new()
+	player = CharacterBody3D.new()
+	player.name = "Player"
 	player.position = Vector3(0,0,2.7)
 	add_child(player)
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.65
+	collision.shape = capsule
+	collision.position.y = 0.82
+	player.add_child(collision)
 	camera = Camera3D.new()
-	camera.position = Vector3(0,1.65,0)
-	camera.fov = 78
+	camera.position = Vector3(0,1.55,0)
+	camera.fov = 82
 	camera.current = true
 	player.add_child(camera)
 	var lamp := SpotLight3D.new()
@@ -137,12 +203,20 @@ func _build_hud() -> void:
 	add_child(hud)
 	var panel := ColorRect.new()
 	panel.color = Color(0.015,0.012,0.02,0.72)
-	panel.position = Vector2(24,24)
-	panel.size = Vector2(760,92)
+	panel.anchor_right = 1.0
+	panel.offset_left = 18
+	panel.offset_right = -18
+	panel.offset_top = 22
+	panel.offset_bottom = 108
 	hud.add_child(panel)
 	message_label = Label.new()
-	message_label.position = Vector2(42,42)
-	message_label.size = Vector2(720,55)
+	message_label.anchor_right = 1.0
+	message_label.offset_left = 30
+	message_label.offset_right = -30
+	message_label.offset_top = 35
+	message_label.offset_bottom = 90
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	message_label.add_theme_font_size_override("font_size",28)
 	message_label.add_theme_color_override("font_color",Color(0.88,0.84,0.9))
 	hud.add_child(message_label)
@@ -153,13 +227,13 @@ func _build_hud() -> void:
 	var start := _button("ابدأ - ROOM 13",Vector2(0.5,0.78),Vector2(300,76))
 	start.pressed.connect(_start_game)
 	var controls := [
-		["تفحّص",Vector2(0.16,0.88),_inspect],
-		["التقط المفتاح",Vector2(0.36,0.88),_take_key],
-		["الباب",Vector2(0.56,0.88),_door],
-		["المصباح",Vector2(0.76,0.88),_flashlight]
+		["تفحّص",Vector2(0.14,0.91),_inspect],
+		["المفتاح",Vector2(0.38,0.91),_take_key],
+		["الباب",Vector2(0.62,0.91),_door],
+		["المصباح",Vector2(0.86,0.91),_flashlight]
 	]
 	for item in controls:
-		var b := _button(item[0],item[1],Vector2(220,68))
+		var b := _button(item[0],item[1],Vector2(132,54))
 		b.visible = false
 		b.pressed.connect(item[2])
 		b.set_meta("game_control",true)
@@ -175,7 +249,7 @@ func _button(caption: String, anchor: Vector2, size: Vector2) -> Button:
 	b.offset_right = size.x/2
 	b.offset_top = -size.y/2
 	b.offset_bottom = size.y/2
-	b.add_theme_font_size_override("font_size",22)
+	b.add_theme_font_size_override("font_size",18)
 	b.add_theme_color_override("font_color",Color(0.95,0.9,0.95))
 	b.add_theme_stylebox_override("normal",_button_style(Color(0.12,0.07,0.12,0.9)))
 	b.add_theme_stylebox_override("hover",_button_style(Color(0.25,0.12,0.24,0.96)))
