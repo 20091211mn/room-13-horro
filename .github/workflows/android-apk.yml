@@ -48,16 +48,19 @@ jobs:
           godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 5
       - name: Install Android Emulator and test image
         run: |
-          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" "emulator" "system-images;android-35;google_apis;x86_64"
           echo "ANDROID_SERIAL=emulator-5554" >> "$GITHUB_ENV"
           echo "EMU_IMAGE=system-images;android-35;google_apis;x86_64" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Export APK
         run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
       - name: Boot emulator and install game
         timeout-minutes: 12
         run: |
           mkdir -p emulator-test
-          echo "no" | avdmanager create avd -n room13_ci -k "$EMU_IMAGE" --device "pixel_2" --force
+          echo "no" | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager" create avd -n room13_ci -k "$EMU_IMAGE" --device "pixel_2" --force
           emulator -avd room13_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel off -wipe-data > emulator-test/emulator.log 2>&1 &
           adb -s "$ANDROID_SERIAL" wait-for-device
           for i in $(seq 1 150); do
