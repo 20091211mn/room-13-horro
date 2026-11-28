@@ -9,6 +9,7 @@ var download_page := FALLBACK_RELEASES_URL
 var request_node: HTTPRequest
 var update_button: Button
 var status_label: Label
+var notice_panel: PanelContainer
 
 func _ready() -> void:
 	_build_update_notice()
@@ -27,12 +28,13 @@ func _build_update_notice() -> void:
 	layer.layer = 20
 	add_child(layer)
 
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.04
-	panel.offset_left = -250
-	panel.offset_right = 250
+	notice_panel = PanelContainer.new()
+	var panel := notice_panel
+	panel.anchor_left = 0.04
+	panel.anchor_right = 0.96
+	panel.anchor_top = 0.03
+	panel.offset_left = 0
+	panel.offset_right = 0
 	panel.offset_top = 0
 	panel.offset_bottom = 115
 	layer.add_child(panel)
@@ -56,12 +58,13 @@ func _build_update_notice() -> void:
 func _on_version_response(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		status_label.text = "لا يوجد اتصال بالتحديثات — استمر في اللعب."
-		panel.hide()
+		notice_panel.hide()
 		return
 
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not parsed is Dictionary or not parsed.has("version"):
 		status_label.text = "ملف التحديث غير صالح."
+		notice_panel.hide()
 		return
 
 	var latest := str(parsed.get("version", CURRENT_VERSION))
