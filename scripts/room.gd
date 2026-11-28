@@ -2,7 +2,7 @@ extends Node3D
 
 const BUTTON_STYLE = ""
 
-var player: Node3D
+var player: CharacterBody3D
 var camera: Camera3D
 var hud: CanvasLayer
 var message_label: Label
