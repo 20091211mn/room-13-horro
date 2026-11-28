@@ -74,7 +74,7 @@ func _on_version_response(result: int, response_code: int, _headers: PackedStrin
 		update_button.visible = true
 	else:
 		status_label.text = "ROOM 13 — الإصدار " + CURRENT_VERSION
-		panel.hide()
+		notice_panel.hide()
 
 func _is_newer(remote: String, local: String) -> bool:
 	var remote_parts := remote.split(".")
