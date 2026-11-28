@@ -42,6 +42,10 @@ jobs:
           fi
           test -s "$TEMPLATE_DIR/android_debug.apk"
           test -s "$TEMPLATE_DIR/android_release.apk"
+      - name: Validate project and run scene headlessly
+        run: |
+          godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --quit
+          godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 5
       - name: Export APK
         run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
       - uses: actions/upload-artifact@v4
