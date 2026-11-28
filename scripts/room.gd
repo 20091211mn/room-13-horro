@@ -79,6 +79,19 @@ func _ready() -> void:
 	_build_lighting()
 	_build_hud()
 	_show_message("الغرفة صامتة... أكثر مما ينبغي.")
+	# CI visual test: --map=10 starts gameplay and --shot=path saves a real rendered frame.
+	var user_args := OS.get_cmdline_user_args()
+	var shot_path := ""
+	var auto_start := false
+	for arg in user_args:
+		if arg.begins_with("--shot="):
+			shot_path = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--map="):
+			auto_start = true
+	if auto_start:
+		_start_game()
+	if not shot_path.is_empty():
+		_capture_test_screenshot(shot_path)
 
 func _material(color: Color, roughness := 0.82, metallic := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -174,13 +187,13 @@ func _build_lighting() -> void:
 	e.background_color = Color(0.008,0.01,0.018)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.16,0.18,0.24)
-	e.ambient_light_energy = 0.32
+	e.ambient_light_energy = 0.62
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.glow_intensity = 0.35
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.12,0.14,0.2)
-	e.fog_density = 0.025
+	e.fog_density = 0.012
 	env.environment = e
 	add_child(env)
 	var ceiling := OmniLight3D.new()
@@ -196,6 +209,12 @@ func _build_lighting() -> void:
 	window_light.light_energy = 0.8
 	window_light.omni_range = 5
 	add_child(window_light)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-32, -28, 0)
+	fill.light_color = Color(0.42, 0.48, 0.62)
+	fill.light_energy = 0.28
+	fill.shadow_enabled = true
+	add_child(fill)
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -317,3 +336,21 @@ func _spawn_shadow() -> void:
 		return
 	var figure := _box(self,"ShadowFigure",Vector3(0.75,2.5,0.35),Vector3(0.3,1.2,-4.4),_material(Color(0.008,0.006,0.012)))
 	figure.rotation.y=0.35
+
+
+func _capture_test_screenshot(path: String) -> void:
+	# Wait for rendering/import and several frames before reading the viewport.
+	for frame in range(90):
+		await get_tree().process_frame
+	var image := get_viewport().get_texture().get_image()
+	if image.is_empty():
+		push_error("VISUAL_TEST_FAILED: viewport image is empty")
+		get_tree().quit(2)
+		return
+	var error := image.save_png(path)
+	if error != OK:
+		push_error("VISUAL_TEST_FAILED: could not save screenshot, error %d" % error)
+		get_tree().quit(3)
+		return
+	print("VISUAL_TEST_SCREENSHOT=" + path + " size=" + str(image.get_size()))
+	get_tree().quit()
