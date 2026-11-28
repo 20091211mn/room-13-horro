@@ -46,7 +46,44 @@ jobs:
         run: |
           godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --quit
           godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 5
+      - name: Install Android Emulator and test image
+        run: |
+          sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+          echo "ANDROID_SERIAL=emulator-5554" >> "$GITHUB_ENV"
+          echo "EMU_IMAGE=system-images;android-35;google_apis;x86_64" >> "$GITHUB_ENV"
       - name: Export APK
+        run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
+      - name: Boot emulator and install game
+        timeout-minutes: 12
+        run: |
+          mkdir -p emulator-test
+          echo "no" | avdmanager create avd -n room13_ci -k "$EMU_IMAGE" --device "pixel_2" --force
+          emulator -avd room13_ci -port 5554 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -accel off -wipe-data > emulator-test/emulator.log 2>&1 &
+          adb -s "$ANDROID_SERIAL" wait-for-device
+          for i in $(seq 1 150); do
+            if adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 4
+          done
+          adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | grep -q 1
+          adb -s "$ANDROID_SERIAL" install -r Room13.apk
+          adb -s "$ANDROID_SERIAL" shell monkey -p com.room13.horror 1
+          sleep 25
+          adb -s "$ANDROID_SERIAL" shell screencap -p /sdcard/room13.png
+          adb -s "$ANDROID_SERIAL" pull /sdcard/room13.png emulator-test/room13-screen.png
+          adb -s "$ANDROID_SERIAL" logcat -d -v time > emulator-test/logcat.txt
+          adb -s "$ANDROID_SERIAL" shell dumpsys activity activities > emulator-test/activity.txt
+          adb -s "$ANDROID_SERIAL" shell pidof com.room13.horror > emulator-test/app-pid.txt
+          test -s emulator-test/room13-screen.png
+          test -s emulator-test/app-pid.txt
+      - name: Upload emulator screenshots and runtime logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROOM13-Emulator-Test
+          path: |
+            emulator-test/
+          if-no-files-found: warn
+          retention-days: 14
         run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
       - uses: actions/upload-artifact@v4
         with:
