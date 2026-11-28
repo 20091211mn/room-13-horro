@@ -10,24 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Android build tools
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK (runner preinstalled SDK)
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
-      - name: Download Godot 4.7.2
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - name: Download Godot 4.7.2 stable
         run: |
           wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip -d godot-bin
           chmod +x godot-bin/Godot_v4.7.2-stable_linux.x86_64
-          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
-      - name: Install Godot Android export templates
-        run: |
-          godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --install-android-build-template
-      - name: Export Android APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
-          JAVA_HOME: ${{ env.JAVA_HOME }}
+      - name: Install Android export templates
+        run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --install-android-build-template
+      - name: Export APK
         run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
       - uses: actions/upload-artifact@v4
         with:
