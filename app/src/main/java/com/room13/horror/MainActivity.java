@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
    rect(c,330,280,520,335,Color.rgb(42,37,45));rect(c,350,263,425,283,Color.rgb(119,109,119));
    if(shadow&&!opened){paint(c,Color.rgb(2,2,3));c.drawOval(595,140,690,305,p);rect(c,615,205,670,320,Color.rgb(2,2,3));}
    text(c,"ROOM 13",400,28,20,Color.LTGRAY);text(c,"البطارية "+battery+"%",680,28,16,Color.LTGRAY);
-   if(!started){rect(c,0,0,800,450,0xee030305);text(c,"ROOM 13",400,175,58,Color.rgb(190,176,190));text(c,"استيقظت في غرفة لا تتذكر دخولها",400,220,22,Color.WHITE);button(c,"ابدأ اللعبة",300,270,500,330); }
+   if(!started){rect(c,0,0,800,450,0xee030305);text(c,"ROOM 13",400,175,58,Color.rgb(190,176,190));text(c,"استيقظت في غرفة لا تتذكر دخولها",400,220,22,Color.WHITE);button(c,300,270,500,330,"ابدأ اللعبة"); }
    else {String[] labels={"النافذة","السرير","الباب","المصباح"};for(int i=0;i<4;i++)button(c,20+i*195,345,205+i*195,410,labels[i]);rect(c,50,55,750,98,0xdd08080b);text(c,message,400,82,18,Color.WHITE);}
    c.restore();
   }
