@@ -1,0 +1,2 @@
+ROOM 13 release build 1.1.0
+Consolidated Android touch controls, full-screen viewport, update checker, and INTERNET permission.
