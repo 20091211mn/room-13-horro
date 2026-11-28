@@ -1,7 +1,7 @@
 extends Node
 
 # Installed version in the Android export preset: 1.0
-const CURRENT_VERSION := "1.0.0"
+const CURRENT_VERSION := "1.1.0"
 const VERSION_URL := "https://raw.githubusercontent.com/20091211mn/room-13-horro/main/version.json"
 const FALLBACK_RELEASES_URL := "https://github.com/20091211mn/room-13-horro/releases/latest"
 
@@ -55,7 +55,8 @@ func _build_update_notice() -> void:
 
 func _on_version_response(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		status_label.text = "تعذّر التحقق من التحديث. يمكنك اللعب عاديًا."
+		status_label.text = "لا يوجد اتصال بالتحديثات — استمر في اللعب."
+		panel.hide()
 		return
 
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
@@ -69,7 +70,8 @@ func _on_version_response(result: int, response_code: int, _headers: PackedStrin
 		status_label.text = "تحديث جديد متوفر: " + latest
 		update_button.visible = true
 	else:
-		status_label.text = "ROOM 13 محدّثة — الإصدار " + CURRENT_VERSION
+		status_label.text = "ROOM 13 — الإصدار " + CURRENT_VERSION
+		panel.hide()
 
 func _is_newer(remote: String, local: String) -> bool:
 	var remote_parts := remote.split(".")
