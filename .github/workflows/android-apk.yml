@@ -1,4 +1,4 @@
-name: Build Room 13 APK
+name: Godot Android APK
 on:
   push:
     branches: [main, master]
@@ -6,25 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
-  build-apk:
+  export:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+      - name: Download Godot 4.7.2
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.7.2-stable_linux.x86_64
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+      - name: Install Godot Android export templates
+        run: |
+          godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path . --install-android-build-template
+      - name: Export Android APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          JAVA_HOME: ${{ env.JAVA_HOME }}
+        run: godot-bin/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug "Android" Room13.apk
+      - uses: actions/upload-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - name: Build debug APK with Gradle
-        uses: gradle/gradle-build-action@v3
-        with:
-          gradle-version: '8.9'
-          arguments: assembleDebug
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Room13-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Room13-Godot-3D-APK
+          path: Room13.apk
           if-no-files-found: error
           retention-days: 30
